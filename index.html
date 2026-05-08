@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>YDQ-LLM对话助手</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{max-width:800px;margin:20px auto;padding:20px;font-family:Arial}
+    .box{margin:12px 0}
+    input,textarea{width:100%;padding:10px;border:1px solid #ddd}
+    button{padding:10px 16px;background:#007bff;color:white;border:none}
+    #result{white-space:pre-wrap;padding:12px;background:#f5f5f5}
+  </style>
+</head>
+<body>
+  <h1>YDQ LLM 多轮对话助手</h1>
+  <div class="box">
+    <input id="key" placeholder="请输入阿里云百炼 API Key">
+  </div>
+  <div class="box">
+    <textarea id="msg" rows="3" placeholder="输入问题"></textarea>
+  </div>
+  <button onclick="send()">发送</button>
+  <button onclick="clearAll()">清空</button>
+  <div id="result"></div>
+
+<script>
+let history = [];
+async function send() {
+  let key = document.getElementById('key').value;
+  let msg = document.getElementById('msg').value;
+  let res = document.getElementById('result');
+  if (!key || !msg) { alert('请输入Key和内容'); return; }
+  history.push({ role: 'user', content: msg });
+  try {
+    let r = await fetch('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'qwen3.6-plus',
+        messages: history
+      })
+    });
+    let data = await r.json();
+    let reply = data.choices[0].message.content;
+    history.push({ role: 'assistant', content: reply });
+    res.innerText = reply;
+  } catch (e) { res.innerText = '错误：' + e; }
+}
+function clearAll() { history = []; document.getElementById('result').innerText = ''; }
+</script>
+</body>
+</html>
